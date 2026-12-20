@@ -1,0 +1,15 @@
+import { useEffect, useState } from 'react'
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
+const f = (v: number | null | undefined, d = 1) => (v == null || !Number.isFinite(v) ? '—' : v.toLocaleString(undefined, { maximumFractionDigits: d }))
+const pct = (v: number | null) => (v == null ? '—' : Math.round(v * 100) + '%')
+const Chart = ({ title, data, x, y }: { title: string; data: any[]; x: string; y: string }) => (<div className="card p-4"><div className="text-sm font-medium mb-2">{title}</div>{data.length === 0 ? <p className="text-xs opacity-60 py-10 text-center">No data yet</p> : <div style={{ height: 220 }}><ResponsiveContainer><BarChart data={data}><CartesianGrid strokeOpacity={0.1}/><XAxis dataKey={x} fontSize={11}/><YAxis fontSize={11}/><Tooltip/><Bar dataKey={y} fill="rgb(var(--accent))" radius={[4, 4, 0, 0]}/></BarChart></ResponsiveContainer></div>}</div>)
+export default function Analytics() {
+  const [a, setA] = useState<any>(null); const [cur, setCur] = useState('')
+  useEffect(() => { window.rc.analytics().then(r => { if (r.ok) { setA(r.data); setCur(r.data.currencies[0] ?? '') } }) }, [])
+  if (!a) return <p className="opacity-60">Loading…</p>
+  const p = a.per.find((x: any) => x.currency === cur); const by = (rows: any[]) => rows.filter(r => r.currency === cur).map(r => ({ name: r.key, total: r.total }))
+  const cards: [string, string][] = [['Total earnings', p ? `${cur} ${f(p.total, 2)}` : '—'], ['Average payout', p ? f(p.average, 2) : '—'], ['Highest payout', p ? f(p.highest, 2) : '—'], ['Earnings / hour', p ? f(p.perHour, 2) : '—'], ['Hours invested', f(a.hours)], ['Paid reports', String(a.paidCount)], ['Accepted reports', String(a.acceptedCount)], ['Avg days to triage', f(a.avgTriageDays)], ['Avg days to resolution', f(a.avgResolutionDays)], ['Acceptance rate', pct(a.acceptanceRate)], ['Duplicate rate', pct(a.duplicateRate)]]
+  return (<div className="space-y-5"><div className="flex items-center gap-3 text-sm"><span className="opacity-70">Currency (totals are never mixed):</span><select className="inp !w-auto" value={cur} onChange={e => setCur(e.target.value)}>{a.currencies.length === 0 && <option>—</option>}{a.currencies.map((c: string) => <option key={c}>{c}</option>)}</select></div>
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{cards.map(([l, v]) => <div key={l} className="card p-4"><div className="text-xs opacity-60">{l}</div><div className="text-lg font-semibold mt-1">{v}</div></div>)}</div>
+    <div className="grid lg:grid-cols-2 gap-4"><Chart title={`Monthly earnings (${cur || '—'})`} data={a.monthly.filter((r: any) => r.currency === cur).map((r: any) => ({ name: r.key, total: r.total }))} x="name" y="total"/><Chart title="Monthly hunting hours" data={a.monthlyHours} x="month" y="hours"/><Chart title="By platform" data={by(a.byPlatform)} x="name" y="total"/><Chart title="By severity" data={by(a.bySeverity)} x="name" y="total"/><Chart title="By program" data={by(a.byProgram)} x="name" y="total"/></div></div>)
+}

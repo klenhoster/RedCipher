@@ -1,0 +1,1 @@
+module.exports={content:['./index.html','./src/**/*.{ts,tsx}'],darkMode:'class',theme:{extend:{colors:{ink:'#0b0b0d',panel:'#141417',line:'#26262b',crimson:'rgb(var(--accent) / <alpha-value>)'}}},plugins:[]}
